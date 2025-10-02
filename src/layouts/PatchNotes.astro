@@ -103,49 +103,9 @@ import Base from "./Base.astro";
 		fetch(v2Url + "/javaPatchNotes.json")
 			.then((response) => response.json())
 			.then((data) => {
-				// Render patch notes
-				const render = () => {
-					// Read the version from the anchor and look it up in the json
-					var version = window.location.hash.substring(1);
-					var entry = data.entries.find((e) => e.version === version);
-
-					if (entry) {
-						document.getElementById("title").scrollIntoView();
-
-						// Replace title, body and image url with the selected version
-						document.getElementById("title").innerText = entry.title;
-
-						fetch(v2Url + "/" + entry.contentPath)
-							.then((response) => response.json())
-							.then((content) => {
-								const body = content.body
-									.replaceAll("​", "")
-									.replaceAll("<p></p>", "");
-								document.getElementById("body").innerHTML = body;
-							});
-
-						document
-							.getElementById("image")
-							.setAttribute(
-								"src",
-								baseUrl + entry.image.url
-							);
-
-						for (let elem of document.getElementsByClassName(
-							"version-item is-active"
-						)) {
-							elem.classList.remove("is-active");
-						}
-
-						document.getElementById(entry.version).classList.add("is-active");
-						// document.getElementsByClassName("menu")[0].scrollIntoView()
-					}
-				};
-
 				// Create nav-links
-
 				// Query meta, because meta contains the versions in their proper order
-				fetch("https://meta.quiltmc.org/v3/versions/game")
+				const navbarRendered = fetch("https://meta.quiltmc.org/v3/versions/game")
 					.then((response) => response.json())
 					.then((meta) => {
 						const version2index = {};
@@ -175,7 +135,50 @@ import Base from "./Base.astro";
 							listItem.appendChild(newRef);
 							document.getElementById("sidebar").appendChild(listItem);
 						});
+						navbarIsRendered = true;
+						render(); // Rerender, since the right element in the navbar might not be selected atm
 					});
+
+				// Render patch notes
+				const render = () => {
+					// Read the version from the anchor and look it up in the json
+					var version = window.location.hash.substring(1);
+					var entry = data.entries.find((e) => e.version === version);
+
+					if (entry) {
+						document.getElementById("title").scrollIntoView();
+
+						// Replace title, body and image url with the selected version
+						document.getElementById("title").innerText = entry.title;
+
+						fetch(v2Url + "/" + entry.contentPath)
+							.then((response) => response.json())
+							.then((content) => {
+								const body = content.body
+									.replaceAll("​", "")
+									.replaceAll("<p></p>", "");
+								document.getElementById("body").innerHTML = body;
+							});
+
+						document
+							.getElementById("image")
+							.setAttribute(
+								"src",
+								baseUrl + entry.image.url
+							);
+
+						navbarRendered.then(() => {
+							// Deselect all previously selected elements
+							for (let elem of document.getElementsByClassName(
+								"version-item is-active"
+							)) {
+								elem.classList.remove("is-active");
+							}
+
+							document.getElementById(entry.version).classList.add("is-active");
+						});
+					}
+				};
 
 				// Rerender the patch note when the url changes
 				window.onhashchange = render;
